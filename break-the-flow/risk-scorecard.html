@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سكوركارد خطر التدفق — JisrFlow</title>
+<style>body{margin:0;font-family:system-ui,Tahoma,sans-serif;background:#0A1A33;color:#EAF6F4}
+.wrap{max-width:760px;margin:auto;padding:28px 18px}.brand{color:#14D8C4;font-weight:700}
+.card{background:#10243F;border:1px solid #1D3A5F;border-radius:16px;padding:18px;margin:16px 0}
+label{display:block;margin:12px 0;line-height:1.7}input{accent-color:#14D8C4;transform:scale(1.25);margin-inline-end:8px}
+button{background:#14D8C4;color:#04231F;border:0;font-weight:800;border-radius:10px;padding:12px;width:100%;cursor:pointer}
+#result{font-size:1.3rem;font-weight:800;text-align:center}a{color:#14D8C4}small{color:#9FB8C8}</style></head>
+<body><div class="wrap"><div class="brand">JisrFlow</div>
+<h1>سكوركارد خطر التدفق</h1>
+<p>ستة أسئلة، نتيجة فورية بلا حجب ولا بريد. علّم ما هو موجود فعلاً في تدفقك.</p>
+<div class="card" id="qs"></div>
+<button id="calc">احسب الخطر</button>
+<div class="card" id="result" hidden></div>
+<p><small>ثم جرّب بنفسك في <a href="./">محاكاة اكسر التدفق</a> — بما فيها حالات واتساب الثلاث.</small></p>
+</div><script type="module">
+import { RISK_QUESTIONS, scoreRisk } from './logic.mjs';
+const qs=document.getElementById('qs');
+qs.innerHTML=RISK_QUESTIONS.map((q,i)=>`<label><input type="checkbox" id="q${i}"> ${q}</label>`).join('');
+document.getElementById('calc').onclick=()=>{
+ const a=RISK_QUESTIONS.map((_,i)=>document.getElementById('q'+i).checked);
+ const r=scoreRisk(a), el=document.getElementById('result'); el.hidden=false;
+ el.textContent=`الخطر: ${r.level} — ${r.risk} من ${r.total} ضوابط مفقودة`;
+};
+</script></body></html>

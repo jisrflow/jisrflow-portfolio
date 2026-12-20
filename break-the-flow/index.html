@@ -42,6 +42,13 @@ small{color:var(--muted)}a{color:var(--turq)}
 <option value="crm">عميل CRM — سجل جديد</option>
 <option value="stock">مزامنة مخزون — كتابة في المتجر</option>
 </select></label>
+<label id="waWrap">حالة واتساب
+<select id="waCase">
+<option value="">عام: تكرار وفشل صامت</option>
+<option value="duplicate-wamid">تكرار webhook بنفس wamid</option>
+<option value="accepted-not-delivered">قبول 200 لكن التسليم فشل</option>
+<option value="out-of-order-status">حالة وصول خارج الترتيب</option>
+</select></label>
 <label><input type="checkbox" id="guard"> الحارس مفعّل (منع تكرار + تنبيه وإعادة عند الفشل)</label>
 <label><input type="checkbox" id="dupDuring" checked> إعادة تسليم أثناء المعالجة</label>
 <label><input type="checkbox" id="dupAfter" checked> إعادة تسليم بعد الاكتمال</label>
@@ -65,11 +72,13 @@ small{color:var(--muted)}a{color:var(--turq)}
 <a href="https://github.com/jisrflow/jisrflow-portfolio/tree/main/04-duplicate-silent-failure-check">demo 04 على GitHub</a>.</small></p>
 </div>
 <script type="module">
-import { runScenario, SCENARIOS } from './logic.mjs';
+import { runScenario, runWhatsAppCase, SCENARIOS } from './logic.mjs';
 const $ = id => document.getElementById(id);
 let lastText = '';
 $('run').onclick = () => {
-  const r = runScenario({ guard: $('guard').checked, duplicateDuring: $('dupDuring').checked,
+  const wa = $('scenario').value === 'whatsapp' && $('waCase').value;
+  const r = wa ? runWhatsAppCase({ caseId: $('waCase').value, guard: $('guard').checked })
+    : runScenario({ guard: $('guard').checked, duplicateDuring: $('dupDuring').checked,
     duplicateAfter: $('dupAfter').checked, failStep: $('failStep').checked });
   $('cEffects').textContent = r.effects; $('cAlerts').textContent = r.alerts;
   $('cLost').textContent = r.lost; $('cIgnored').textContent = r.duplicatesIgnored;
