@@ -1,5 +1,17 @@
 # Demo 04 — Duplicate & Silent-Failure Check (public proof)
 
+> **In 20 seconds:** this is the runnable public proof of JisrFlow's paid check —
+> **49 USDT, one workflow, one-time**, repair capped at **249 USDT total including
+> the 49**, payment in **Kleros escrow on Arbitrum** released only on explicit
+> written acceptance. Below: seven passing logic checks and a documented **FAIL**
+> when the CRM-write step is forced to fail. Start at the
+> [one purchase page](../START-HERE.md); full terms follow the summary.
+>
+> **في 20 ثانية:** هذا الإثبات العلني القابل للتشغيل لفحص JisrFlow المدفوع —
+> **49 USDT لتدفق واحد مرة واحدة**، وإصلاح بسقف **249 USDT إجمالاً يشمل الـ49**،
+> والدفع في **ضمان Kleros على Arbitrum** لا يُفرج عنه إلا بقبول صريح كتابة.
+> ابدأ من [صفحة الشراء الواحدة](../START-HERE.md)، والشروط الكاملة بعد الملخص.
+
 **What this is:** a runnable, anonymized sample of the exact check JisrFlow sells as
 *Duplicate & Silent-Failure Check — one workflow* (49 USDT), run on our own public
 simulation with test data only. No Client data (the Client is the one named agency/decision-maker in intake), no production access, no network calls.
