@@ -26,11 +26,24 @@ These are not part of the paid check unless agreed as the edge case or as additi
 - Cost guard: `ok` at 699, `warn` at 700, `critical` at 900 of a 1000 allowance.
 - Per-message log: masked sender, intent, and time.
 
+## Priced repair plan in this sample (why the diagnosis is not a dead-end fee)
+
+The 49 USDT is a first payment credited in full toward repair, not an extra fee on top of it. Every FAIL in a paid report carries a fixed-price plan like this sample quote; the price is locked for 7 calendar days from report delivery, with no open-ended hourly billing.
+
+| FAIL | Exact change | Fixed price | Time | Result guarantee |
+|---|---|---|---|---|
+| #2 CRM-write silent loss | Mark the event processed only after the CRM write succeeds (claimed → processed states); on write failure create an alert plus a retry/follow-up record; redelivery then completes exactly once | **149 USDT gross, 100 USDT net** after the 49 credit (sample quote; in-scope repair total is capped at 249 gross / 200 net) | 3 business days from complete access and data | Re-run the same three tests: #2 must become PASS and #1/#3 must stay PASS on the same sandbox inputs |
+
+- **Staged repair payment:** 50% of the net price at repair start, 50% only after pass evidence.
+- **If the guarantee is missed** within the plan deadline (maximum 5 business days from complete access and data) after at most two correction rounds, the agency may cancel the repair and receive back everything paid toward it, including the 49 credit value, within two business days; the report remains the agency's property.
+- **Cap guarantee:** if an in-scope FAIL cannot be quoted within the 249 USDT gross cap, the 49 is refunded in full and the agency keeps the report. Pre-declared exceptions only: Meta/third-party approvals, access the agency does not provide, scope beyond the one workflow and three agreed tests, or platform outage.
+- **Independent value:** if the agency does not order repair, it owns the report and acceptance tests and may implement internally or elsewhere without paying for diagnosis again. The guarantee covers the three agreed sandbox tests only, not production or Meta behaviour, and creates no continuing obligation after repair acceptance.
+
 ## Delivery acceptance criteria
 
 The check is delivered and accepted only when every item below is met, checked item by item:
 
-1. One-page A4 PDF report + text copy, containing the workflow, method, three risks ranked by impact, each test result as **PASS/FAIL** with re-runnable evidence (test input and steps), and a written acceptance test for each risk.
+1. One-page A4 PDF report + text copy, containing the workflow, method, three risks ranked by impact, each test result as **PASS/FAIL** with re-runnable evidence (test input and steps), a written acceptance test for each risk, and a fixed-price repair plan with duration for every FAIL within the 249 USDT gross cap.
 2. Only the intake-agreed tests are run: duplicate event + deliberately failed step + one edge case.
 3. No production effect, with the written sandbox sign-off attached, documenting disabled outputs before the first run.
 4. Delivery before the end of the second business day in the agency's city after the clock starts. The clock starts only when all three are present: confirmed receipt of 49 USDT on the agreed network + complete intake + sandbox sign-off from both sides. Agency delay in intake, sign-off, or a blocking reply pauses the clock and is documented.
@@ -47,7 +60,7 @@ Acceptance means the check was executed and delivered as agreed, not that the wo
 - **Report incomplete against acceptance criteria:** full refund if not completed within one business day.
 - **Refund method:** same currency and network, to an address the agency specifies in writing, within two business days of the refund decision; network fees are borne by the sender and are not deducted from the refund amount.
 - **No refund** merely because the result is “the workflow is sound” or “we already knew these risks”; the product is the documented check, not a guaranteed discovery.
-- **Implementation credit:** the full 49 USDT is credited toward a later repair/implementation **for the same workflow** if it is agreed in writing and starts within **7 calendar days of report delivery**. After that there is no credit and neither side is obliged to proceed with implementation.
+- **Implementation credit and cap:** the full 49 USDT is credited toward repair of in-scope FAIL results **for the same workflow** if agreed in writing and started within **7 calendar days of report delivery**; that repair is fixed-price and capped at **249 USDT gross (200 net maximum)**. If it cannot be quoted within the cap, the 49 is refunded in full under the cap guarantee above. After 7 days there is no credit or price lock and neither side is obliged to proceed.
 
 ## What this sample honestly does not prove
 
