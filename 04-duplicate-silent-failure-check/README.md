@@ -25,6 +25,10 @@ forced to fail + one agreed edge case. In this demo the seven logic checks pass,
 but forcing the CRM-write step to fail produces a documented **FAIL**: no alert,
 no retry record, and redelivery is ignored. That defect is the finding, not a pass.
 
+## Try it interactively first
+
+**[Break the Flow — اكسر التدفق](https://jisrflow.github.io/jisrflow-portfolio/break-the-flow/)**: inject the same duplicate and silent-failure faults yourself in your browser, without and with a guard. No signup, no data upload.
+
 ## Re-run it yourself (30 seconds)
 
 ```bash

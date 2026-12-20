@@ -18,6 +18,10 @@ JisrFlow Support is an independent automation-rescue practice (not represented a
 
 ## Proof of work (demos, no client data)
 
+Start with the interactive simulation: **[Break the Flow — اكسر التدفق](https://jisrflow.github.io/jisrflow-portfolio/break-the-flow/)** — inject duplicate deliveries and a silent failure yourself, with and without a guard, entirely in your browser (no signup, no data upload).
+
+ابدأ بالمحاكاة التفاعلية: **[اكسر التدفق](https://jisrflow.github.io/jisrflow-portfolio/break-the-flow/)** — احقن التكرار والفشل الصامت بنفسك، بلا حارس ثم بالحارس، في متصفحك بالكامل (بلا تسجيل ولا رفع بيانات).
+
 Each demo ships the broken workflow, the fixed workflow, the logic, and passing tests:
 
 1. `01-whatsapp-booking-reminders-fixed` — deduplication, timezone-correct 24h/2h reminders, failure alerts.

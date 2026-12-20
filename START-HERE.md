@@ -29,6 +29,10 @@ JisrFlow Support (دعم JisrFlow) is an independent automation-rescue practice,
 
 [Demo 04 — Duplicate & Silent-Failure Check](04-duplicate-silent-failure-check/README.md): runnable public proof on synthetic data — seven passing logic checks (including an in-flight duplicate) and a documented **FAIL** when the CRM-write step is forced to fail. That defect is the finding, not a pass. Honest limits are stated on that page: logic on test data, not a live production connection, not a load test, not a security audit.
 
+Try the failure yourself first: **[Break the Flow — اكسر التدفق](https://jisrflow.github.io/jisrflow-portfolio/break-the-flow/)** lets you inject a duplicate and a silent failure into a simulated flow, without and with a guard, in your browser — no signup, no data upload, no secrets.
+
+جرّب الخلل بنفسك أولاً: **[اكسر التدفق](https://jisrflow.github.io/jisrflow-portfolio/break-the-flow/)** تحقن فيها تكراراً وفشلاً صامتاً في تدفق محاكى، بلا حارس ثم بالحارس، في متصفحك — بلا تسجيل ولا رفع بيانات ولا أسرار.
+
 ## How to start — كيف تبدأ
 
 Reply with only the workflow type — no secrets, no data, no access links: which workflow worries you most for duplicates or silent failure, WhatsApp, CRM, orders, or something else? We reply with the intake questions and the full agreement package before any funding.
