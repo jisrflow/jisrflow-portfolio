@@ -18,6 +18,7 @@ Each demo ships the broken workflow, the fixed workflow (importable into n8n), t
 1. `01-whatsapp-booking-reminders-fixed` — deduplication, timezone-correct 24h/2h reminders, failure alerts.
 2. `02-crm-lead-sync-retry-deadletter` — validation, idempotent upsert, exponential-backoff retries, dead-letter queue.
 3. `03-arabic-whatsapp-faq-human-handoff` — Arabic normalization, approved answers only, unknown questions routed to a human instead of guessed.
+4. `04-duplicate-silent-failure-check` — public proof of the paid one-workflow check: anonymized sample report, step-by-step evidence, isolation checklist, and re-runnable tests (6/6).
 
 ## Working rules
 

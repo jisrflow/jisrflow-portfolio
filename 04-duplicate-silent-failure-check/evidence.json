@@ -1,0 +1,136 @@
+{
+  "generated": "2026-12-20",
+  "scope": "Local logic simulation, test data only, no network, no production access, no real phone numbers (masked).",
+  "steps": [
+    {
+      "label": "1_booking_intent",
+      "input_summary": {
+        "kind": "message",
+        "id": "wamid.test.1",
+        "from": "9665XXXXXXXX (masked test number)",
+        "body": "أريد حجز موعد غداً"
+      },
+      "output": [
+        {
+          "type": "reply",
+          "messageId": "wamid.test.1",
+          "intent": "booking",
+          "replyText": "أهلاً بك، أقدر أساعدك بالحجز. ما الخدمة واليوم والوقت المناسب لك؟",
+          "humanHandoff": false,
+          "crmRecord": {
+            "from": "9665XXXXXXXX",
+            "intent": "booking",
+            "at": "2026-12-20T00:00:00.000Z"
+          },
+          "costGuard": {
+            "level": "ok",
+            "alert": false,
+            "ratio": 0.001
+          }
+        }
+      ]
+    },
+    {
+      "label": "2_duplicate_redelivery_same_id",
+      "input_summary": {
+        "kind": "message",
+        "id": "wamid.test.1",
+        "from": "9665XXXXXXXX (masked test number)",
+        "body": "أريد حجز موعد غداً"
+      },
+      "output": [
+        {
+          "type": "duplicate_ignored",
+          "messageId": "wamid.test.1"
+        }
+      ]
+    },
+    {
+      "label": "3_complaint_human_handoff",
+      "input_summary": {
+        "kind": "message",
+        "id": "wamid.test.2",
+        "from": "9665XXXXXXXX (masked test number)",
+        "body": "عندي شكوى، أريد موظف"
+      },
+      "output": [
+        {
+          "type": "reply",
+          "messageId": "wamid.test.2",
+          "intent": "human_handoff",
+          "replyText": "وصلتني رسالتك، وحوّلتها الآن لموظف يتابع معك مباشرة.",
+          "humanHandoff": true,
+          "crmRecord": {
+            "from": "9665XXXXXXXX",
+            "intent": "human_handoff",
+            "at": "2026-12-20T00:00:00.000Z"
+          },
+          "costGuard": {
+            "level": "ok",
+            "alert": false,
+            "ratio": 0.002
+          }
+        }
+      ]
+    },
+    {
+      "label": "4_status_only_no_reply",
+      "input_summary": {
+        "kind": "status_only",
+        "statuses": [
+          {
+            "id": "wamid.test.1",
+            "status": "read"
+          }
+        ]
+      },
+      "output": []
+    },
+    {
+      "label": "5_outside_24h_template_required",
+      "input_summary": {
+        "kind": "message",
+        "id": "wamid.test.3",
+        "from": "9665XXXXXXXX (masked test number)",
+        "body": "كم السعر؟"
+      },
+      "output": [
+        {
+          "type": "template_required",
+          "messageId": "wamid.test.3",
+          "intent": "price",
+          "replyText": null,
+          "humanHandoff": false,
+          "crmRecord": {
+            "from": "9665XXXXXXXX",
+            "intent": "price",
+            "at": "2026-12-18T23:00:00.000Z"
+          },
+          "costGuard": {
+            "level": "ok",
+            "alert": false,
+            "ratio": 0.003
+          }
+        }
+      ]
+    }
+  ],
+  "cost_guard": {
+    "at_699": {
+      "level": "ok",
+      "alert": false,
+      "ratio": 0.699
+    },
+    "at_700": {
+      "level": "warn",
+      "alert": true,
+      "ratio": 0.7
+    },
+    "at_900": {
+      "level": "critical",
+      "alert": true,
+      "ratio": 0.9
+    }
+  },
+  "verdict": "6/6 checks passed (see test.mjs: node test.mjs -> ALL 6 CHECKS PASSED)"
+}

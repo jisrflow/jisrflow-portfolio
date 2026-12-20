@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675">
+  <rect width="1200" height="675" fill="#0A1A33"/>
+  <rect x="40" y="40" width="1120" height="595" rx="18" fill="#0E2242" stroke="#14D8C4" stroke-width="2"/>
+  <text x="80" y="110" font-family="monospace" font-size="34" fill="#14D8C4">JisrFlow — Duplicate &amp; Silent-Failure Check</text>
+  <text x="80" y="155" font-family="monospace" font-size="22" fill="#C9D6E8">Public proof run · 2026-12-20 · test data only · no network</text>
+  <g font-family="monospace" font-size="25" fill="#EAF2FA">
+    <text x="80" y="230">$ node test.mjs</text>
+    <text x="80" y="275" fill="#14D8C4">ALL 6 CHECKS PASSED</text>
+    <text x="80" y="340">1 booking intent        -&gt; reply + CRM record</text>
+    <text x="80" y="385">2 duplicate same ID     -&gt; duplicate_ignored</text>
+    <text x="80" y="430">3 complaint             -&gt; human_handoff</text>
+    <text x="80" y="475">4 status-only event     -&gt; no action</text>
+    <text x="80" y="520">5 outside 24h window    -&gt; template_required</text>
+    <text x="80" y="565">6 cost guard 70% / 90%  -&gt; warn / critical</text>
+  </g>
+  <text x="80" y="620" font-family="monospace" font-size="20" fill="#8FA6BF">Evidence: evidence.json · sample-report.md · isolation-proof.md</text>
+</svg>
