@@ -1,0 +1,12 @@
+PASS within-sla -> wait
+PASS breach-l1 -> escalate L1
+PASS duplicate-run -> already_escalated L1
+PASS breach-l2 -> escalate L2
+PASS exhausted -> already_escalated L2
+PASS replied-on-time -> contacted
+PASS replied-late -> contacted
+PASS quiet-hours -> deferred_quiet_hours L1
+PASS quiet-hours sendAt -> 08:00 next allowed hour
+PASS resolved -> resolved
+
+ALL 10 CHECKS PASSED

@@ -28,6 +28,7 @@ Each demo ships the broken workflow, the fixed workflow, the logic, and passing 
 2. `02-crm-lead-sync-retry-deadletter` — validation, idempotent upsert, exponential-backoff retries, dead-letter queue.
 3. `03-arabic-whatsapp-faq-human-handoff` — Arabic normalization, approved answers only, unknown questions routed to a human instead of guessed.
 4. [`04-duplicate-silent-failure-check`](04-duplicate-silent-failure-check/README.md) — public proof of the paid one-workflow check: anonymized sample report, step-by-step evidence, isolation checklist, seven passing logic checks (including in-flight duplicate claim), and a documented FAIL when the CRM-write step is forced to fail.
+5. [`05-lead-sla-escalator`](05-lead-sla-escalator/README.md) — no lead sits uncontacted in silence: SLA breach escalation with idempotency keys so duplicate runs never nag twice, quiet-hours deferral with an explicit send time, and late-reply flagging; ten passing checks with run evidence.
 
 ## Working rules
 
