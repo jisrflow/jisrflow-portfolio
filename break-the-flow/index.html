@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>اكسر التدفق | Break the Flow — JisrFlow</title>
+<meta name="description" content="محاكاة تفاعلية: احقن التكرار والفشل الصامت في تدفق أتمتة وشاهد ماذا يحدث، مع الحارس وبدونه.">
+<style>
+:root{--navy:#0A1A33;--turq:#14D8C4;--ink:#EAF6F4;--muted:#9FB8C8;--bad:#FF6B6B;--good:#2EE6A8;--card:#10243F}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,'Segoe UI',Tahoma,sans-serif;background:var(--navy);color:var(--ink)}
+.wrap{max-width:880px;margin:0 auto;padding:28px 18px 48px}
+h1{font-size:2rem;margin:.2em 0}.sub{color:var(--muted);line-height:1.7}
+.brand{color:var(--turq);font-weight:700;letter-spacing:.04em}
+.card{background:var(--card);border:1px solid #1D3A5F;border-radius:16px;padding:18px;margin:16px 0}
+label{display:block;margin:10px 0;cursor:pointer}
+select,button{font:inherit;border-radius:10px;padding:10px 14px}
+select{background:#0D2138;color:var(--ink);border:1px solid #2A4A73;width:100%}
+button{background:var(--turq);color:#04231F;border:0;font-weight:800;cursor:pointer;width:100%;margin-top:12px}
+button.ghost{background:transparent;color:var(--turq);border:1px solid var(--turq)}
+input[type=checkbox]{accent-color:var(--turq);transform:scale(1.25);margin-inline-end:8px}
+.counters{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;text-align:center}
+.counters b{font-size:1.7rem;display:block}.counters span{color:var(--muted);font-size:.85rem}
+#log{list-style:none;padding:0;margin:0;line-height:2}
+#log li{border-inline-start:3px solid #2A4A73;padding-inline-start:10px;margin:6px 0}
+#log .lost,#log .effect-dup{border-color:var(--bad)}#log .ignored,#log .alert{border-color:var(--turq)}
+#verdict{font-size:1.6rem;font-weight:900;text-align:center;padding:14px;border-radius:12px}
+.pass{background:#0B3D2E;color:var(--good)}.fail{background:#3D1414;color:var(--bad)}
+small{color:var(--muted)}a{color:var(--turq)}
+@media(max-width:560px){.counters{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body><div class="wrap">
+<div class="brand">JisrFlow</div>
+<h1>اكسر التدفق 🌉</h1>
+<p class="sub">أغلب تدفقات الأتمتة تنكسر بصمت: رسالة تصل العميل مرتين، أو طلب يضيع ولا أحد يعلم.
+لا تأخذ كلامنا — <b>احقن العطل بنفسك</b> وشاهد. جرّب أولاً بلا حارس، ثم فعّل الحارس وحقن كل شيء دفعة واحدة.</p>
+
+<div class="card">
+<label>نوع التدفق
+<select id="scenario">
+<option value="whatsapp">طلب واتساب — رسالة تأكيد للعميل</option>
+<option value="crm">عميل CRM — سجل جديد</option>
+<option value="stock">مزامنة مخزون — كتابة في المتجر</option>
+</select></label>
+<label><input type="checkbox" id="guard"> الحارس مفعّل (منع تكرار + تنبيه وإعادة عند الفشل)</label>
+<label><input type="checkbox" id="dupDuring" checked> إعادة تسليم أثناء المعالجة</label>
+<label><input type="checkbox" id="dupAfter" checked> إعادة تسليم بعد الاكتمال</label>
+<label><input type="checkbox" id="failStep"> فشل الخطوة التالية (CRM/متجر لا يرد)</label>
+<button id="run">احقن وشغّل ▶</button>
+</div>
+
+<div class="card counters">
+<div><b id="cEffects">–</b><span>أثر وصل العميل</span></div>
+<div><b id="cAlerts">–</b><span>تنبيه</span></div>
+<div><b id="cLost">–</b><span>حدث ضاع بصمت</span></div>
+<div><b id="cIgnored">–</b><span>تكرار تُجاهل بأمان</span></div>
+</div>
+
+<div class="card"><ul id="log"><li>بانتظار أول حقن…</li></ul></div>
+<div id="verdict" hidden></div>
+<button class="ghost" id="copy" hidden>انسخ نتيجتك وشاركها</button>
+
+<p><small>محاكاة تعليمية ببيانات تجريبية، تعمل كلها في متصفحك — لا يُرفع شيء ولا تُطلب أسرار.
+المنطق نفسه موثّق ومختبَر علناً في
+<a href="https://github.com/jisrflow/jisrflow-portfolio/tree/main/04-duplicate-silent-failure-check">demo 04 على GitHub</a>.</small></p>
+</div>
+<script type="module">
+import { runScenario, SCENARIOS } from './logic.mjs';
+const $ = id => document.getElementById(id);
+let lastText = '';
+$('run').onclick = () => {
+  const r = runScenario({ guard: $('guard').checked, duplicateDuring: $('dupDuring').checked,
+    duplicateAfter: $('dupAfter').checked, failStep: $('failStep').checked });
+  $('cEffects').textContent = r.effects; $('cAlerts').textContent = r.alerts;
+  $('cLost').textContent = r.lost; $('cIgnored').textContent = r.duplicatesIgnored;
+  $('log').innerHTML = r.log.map(l =>
+    `<li class="${l.kind}${l.kind==='effect'&&r.effects>1?' effect-dup':''}">${l.label}</li>`).join('');
+  const v = $('verdict'); v.hidden = false;
+  v.className = r.verdict === 'PASS' ? 'pass' : 'fail';
+  v.textContent = r.verdict === 'PASS'
+    ? 'PASS — أثر واحد، لا ضياع، لا تكرار'
+    : 'FAIL — هذا ما يصل عميلك فعلاً';
+  const s = SCENARIOS[$('scenario').value].ar;
+  lastText = `كسّرت تدفق «${s}» في محاكاة JisrFlow: النتيجة ${r.verdict} — أثر ${r.effects}، ضاع ${r.lost}، تنبيهات ${r.alerts}. جرّب تكسره أنت.`;
+  $('copy').hidden = false;
+};
+$('copy').onclick = async () => { await navigator.clipboard.writeText(lastText); $('copy').textContent = 'نُسخت ✓'; };
+</script>
+</body></html>
