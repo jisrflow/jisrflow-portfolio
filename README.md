@@ -24,5 +24,6 @@ Each demo ships the broken workflow, the fixed workflow (importable into n8n), t
 
 - Least-privilege collaborator access only; never master passwords.
 - Backup before any change; test environment first; access revoked at handover.
-- Fixed scope and acceptance test agreed in writing before work starts.
+- Fixed scope, test/report specifications, acceptance criteria, and objection process agreed in writing before work starts.
+- Protected payment for the one-workflow check: escrow/platform milestone or staged direct payment; wallet details bound to the invoice and confirmed through a second brand channel.
 - AI assistance is disclosed; a named human is accountable for every delivery.

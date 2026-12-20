@@ -40,3 +40,6 @@ This proves the **logic** on test data. It is not a live connection to a product
 WhatsApp number, not a load/stress test, not a security audit, and not a guarantee that
 the Client flow is defect-free. A paid check runs the same method on one of
 your flows, on a sandbox copy with outputs disabled and a written sign-off before any run.
+
+## Contract safeguards in the paid check
+The paid agreement is self-contained: binding annexes specify the three tests and PASS/PARTIAL/FAIL classes, report contents, item-by-item acceptance criteria, a 3-business-day objection/cure/rerun process, and a confidential identity-and-payment schedule. One hash-manifested package is delivered before payment. JisrFlow support is a trade/brand identity anchored at GitHub `jisrflow`, not represented as a registered company unless registration details are in the confidential schedule. Payment is protected—escrow/platform milestone 49 USDT or direct 24.5 + 24.5 after acceptance, never a required full direct prepayment—and the wallet is bound to the invoice/agreement hash and confirmed through a second brand channel.
