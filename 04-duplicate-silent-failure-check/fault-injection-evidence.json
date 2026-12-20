@@ -1,0 +1,27 @@
+{
+  "generated": "2026-12-20",
+  "scope": "Local logic simulation, test data only, no network, no production access, masked number.",
+  "named_step_forced_to_fail": "CRM record write after reply generation",
+  "input": {
+    "message_id": "wamid.test.failure",
+    "from": "9665XXXXXXXX (masked test number)",
+    "body": "أريد حجز موعد غداً"
+  },
+  "first_delivery": {
+    "action_type": "reply",
+    "intent": "booking",
+    "crm_record_generated": true
+  },
+  "forced_failure": {
+    "error": "forced CRM write failure (test)",
+    "successful_crm_writes": 0,
+    "alerts_generated": 0,
+    "retry_or_dead_letter_records": 0
+  },
+  "redelivery_after_failure": {
+    "type": "duplicate_ignored",
+    "messageId": "wamid.test.failure"
+  },
+  "acceptance_criterion": "Every named-step failure creates an alert and a follow-up/retryable record; after the step is fixed, redelivery completes exactly once.",
+  "verdict": "FAIL — silent-loss risk confirmed: no alert, no retry record, and redelivery is duplicate_ignored."
+}

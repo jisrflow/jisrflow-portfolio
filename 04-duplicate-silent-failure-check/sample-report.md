@@ -1,29 +1,56 @@
 # Sample report — Duplicate & Silent-Failure Check (anonymized, from public demo)
 
-**Flow:** inbound WhatsApp message → Arabic intent classification → reply / human handoff → CRM log
-**Scope:** test data only, sandbox copy, outputs disabled, no production access.
-**Method:** duplicate event (same ID twice) + deliberately forced failure path + one agreed edge case.
-**Run:** 2026-12-20 · **Result: 6/6 checks passed** · Evidence: `evidence.json`, `test-output.txt`
-**Identifiers:** all numbers masked (`9665XXXXXXXX`), message IDs are test IDs (`wamid.test.*`).
+**Flow tested:** inbound WhatsApp message → Arabic intent classification → reply or human handoff → CRM record write
+**Scope:** sandbox copy and test data only; outputs disabled or redirected to test destinations under a written sign-off; no production access. This sample comes from our public demo, not client data.
+**Paid-check method agreed in intake:** one duplicate event with one ID + one named step deliberately forced to fail + one agreed edge case.
+**Result in this sample:** the public logic checks pass **6/6**, but forcing the CRM-write step to fail produced a documented **FAIL** below; we do not claim an overall pass.
+**Evidence in this folder:** `evidence.json`, `test-output.txt`, `fault-injection.mjs`, `fault-injection-evidence.json`
+**Identifiers:** masked number `9665XXXXXXXX`; test message IDs `wamid.test.*`.
 
-## Three silent risks, results, acceptance criteria
+## Three risks ranked by impact, results, and acceptance criteria
 
-| # | Silent risk | Test performed | Result (evidence) | Acceptance criterion |
+| # | Silent risk | Test performed | Result with re-runnable evidence | Acceptance criterion for your flow |
 |---|---|---|---|---|
-| 1 | Webhook redelivered → duplicate reply / duplicate CRM lead | Same event `wamid.test.1` sent twice | 1 reply + 1 CRM record; 2nd = `duplicate_ignored` | Duplicate event = one record, one reply |
-| 2 | Status events (delivered/read) trigger a reply | Status-only payload, real Meta format | No action at all (`[]`) | Status events create no reply, no lead |
-| 3 | Complaint / "talk to a human" gets a sales reply | Arabic complaint message | `human_handoff=true`, staff summary path, no sales reply | Complaint reaches staff; no automated sales reply |
+| 1 | Webhook delivered twice → duplicate reply or duplicate CRM lead | Sent the same `wamid.test.1` event twice | **PASS** — one reply and one CRM record; second delivery = `duplicate_ignored` | Duplicate event = one CRM effect and one client reply |
+| 2 | CRM-write step fails silently and the client is lost with no alert | Forced the named step “CRM record write after reply generation” to fail for `wamid.test.failure`, then redelivered the same event | **FAIL** — reply was generated, but successful CRM writes = **0**, alerts = **0**, retry/follow-up records = **0**, and redelivery became `duplicate_ignored`; documented effect: silent loss because the ID was marked processed before the write succeeded | Every named-step failure creates an alert and a follow-up/retryable record; after the step is fixed, redelivery completes exactly once |
+| 3 | Status events (delivered/read) trigger a reply by mistake | Passed a status-only Meta-format payload for `wamid.test.1` | **PASS** — no action at all (`[]`) | Status events create no reply and no lead record |
 
-## Additional checks in this sample
+Fault-injection evidence: `fault-injection.mjs` and `fault-injection-evidence.json` in the public-proof folder; re-run with `node fault-injection.mjs`.
 
-- **24-hour window:** message older than 24h → `template_required`, `replyText=null` (no free-form reply).
-- **Cost guard:** `ok` at 699, `warn` at 700 (70%), `critical` at 900 (90%) of the free allowance.
-- **CRM log:** sender (masked), intent, timestamp per message.
+## Public-demo observations outside the three paid-check tests
 
-## What this sample does not prove
+These are not part of the paid check unless agreed as the edge case or as additional written scope:
 
-Logic simulation on test data — not a live production WhatsApp connection, not a load
-test, not a security audit, not a guarantee of zero defects. Acceptance means the check
-was executed and delivered as agreed, with re-runnable evidence for every result above.
+- Arabic complaint/human request → `human_handoff=true` and human handoff, no sales reply.
+- Message outside the 24-hour service window → `template_required`, `replyText=null`, no free-form reply.
+- Cost guard: `ok` at 699, `warn` at 700, `critical` at 900 of a 1000 allowance.
+- Per-message log: masked sender, intent, and time.
+
+## Delivery acceptance criteria
+
+The check is delivered and accepted only when every item below is met, checked item by item:
+
+1. One-page A4 PDF report + text copy, containing the workflow, method, three risks ranked by impact, each test result as **PASS/FAIL** with re-runnable evidence (test input and steps), and a written acceptance test for each risk.
+2. Only the intake-agreed tests are run: duplicate event + deliberately failed step + one edge case.
+3. No production effect, with the written sandbox sign-off attached, documenting disabled outputs before the first run.
+4. Delivery before the end of the second business day in the agency's city after the clock starts. The clock starts only when all three are present: confirmed receipt of 49 USDT on the agreed network + complete intake + sandbox sign-off from both sides. Agency delay in intake, sign-off, or a blocking reply pauses the clock and is documented.
+5. If an acceptance item is missing, it is completed within one business day at no extra charge; if completion is impossible, the refund terms below apply.
+
+Acceptance means the check was executed and delivered as agreed, not that the workflow is defect-free. Any fourth risk found is noted without an obligation to run an additional check.
+
+## Price, refund, and credit
+
+- **Price and payment:** 49 USDT upfront on the network agreed in writing before payment; no work before on-chain receipt is confirmed.
+- **Before the clock starts:** full 49 USDT refund on request, no questions.
+- **After the clock starts and before delivery:** if the agency cancels, half is refunded (**24.5 USDT**) and completed work is summarized in writing.
+- **Deadline missed because of us:** the agency chooses either one additional business day or a full refund.
+- **Report incomplete against acceptance criteria:** full refund if not completed within one business day.
+- **Refund method:** same currency and network, to an address the agency specifies in writing, within two business days of the refund decision; network fees are borne by the sender and are not deducted from the refund amount.
+- **No refund** merely because the result is “the workflow is sound” or “we already knew these risks”; the product is the documented check, not a guaranteed discovery.
+- **Implementation credit:** the full 49 USDT is credited toward a later repair/implementation **for the same workflow** if it is agreed in writing and starts within **7 calendar days of report delivery**. After that there is no credit and neither side is obliged to proceed with implementation.
+
+## What this sample honestly does not prove
+
+It is a logic simulation on test data, not a live connection to a production WhatsApp number, not a load test, not a security audit, and not a guarantee that any client workflow is free of defects outside the three agreed tests.
 
 — JisrFlow support

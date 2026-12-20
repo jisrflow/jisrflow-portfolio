@@ -34,6 +34,12 @@ const evidence = {
   scope: "Local logic simulation, test data only, no network, no production access, no real phone numbers (masked).",
   steps,
   cost_guard: { at_699: costGuard(699), at_700: costGuard(700), at_900: costGuard(900) },
-  verdict: "6/6 checks passed (see test.mjs: node test.mjs -> ALL 6 CHECKS PASSED)",
+  fault_injection: {
+    evidence_file: "fault-injection-evidence.json",
+    rerun: "node fault-injection.mjs",
+    named_step: "CRM record write after reply generation",
+    verdict: "FAIL — silent-loss risk confirmed: 0 successful CRM writes, 0 alerts, 0 retry records, redelivery duplicate_ignored.",
+  },
+  verdict: "Logic checks 6/6 passed (node test.mjs -> ALL 6 CHECKS PASSED); deliberate CRM-write fault injection FAILS as documented in fault-injection-evidence.json. No overall pass is claimed.",
 };
 console.log(JSON.stringify(evidence, null, 2));
