@@ -115,6 +115,44 @@
       ]
     }
   ],
+  "in_flight_duplicate": {
+    "method": "atomic claim before effect; gate held while duplicate arrives, then released; third delivery after final state",
+    "duplicate_during_processing": [
+      {
+        "type": "duplicate_ignored",
+        "messageId": "wamid.test.inflight",
+        "inFlight": true
+      }
+    ],
+    "effects_before_gate_release": 0,
+    "first_delivery_after_release": [
+      {
+        "type": "reply",
+        "messageId": "wamid.test.inflight",
+        "intent": "booking",
+        "replyText": "أهلاً بك، أقدر أساعدك بالحجز. ما الخدمة واليوم والوقت المناسب لك؟",
+        "humanHandoff": false,
+        "crmRecord": {
+          "from": "9665XXXXXXXX",
+          "intent": "booking",
+          "at": "2026-12-20T00:00:00.000Z"
+        },
+        "costGuard": {
+          "level": "ok",
+          "alert": false,
+          "ratio": 0.001
+        }
+      }
+    ],
+    "duplicate_after_final_state": [
+      {
+        "type": "duplicate_ignored",
+        "messageId": "wamid.test.inflight"
+      }
+    ],
+    "total_effects": 1,
+    "verdict": "PASS — exactly one effect across in-flight and post-final duplicates"
+  },
   "cost_guard": {
     "at_699": {
       "level": "ok",
@@ -138,5 +176,5 @@
     "named_step": "CRM record write after reply generation",
     "verdict": "FAIL — silent-loss risk confirmed: 0 successful CRM writes, 0 alerts, 0 retry records, redelivery duplicate_ignored."
   },
-  "verdict": "Logic checks 6/6 passed (node test.mjs -> ALL 6 CHECKS PASSED); deliberate CRM-write fault injection FAILS as documented in fault-injection-evidence.json. No overall pass is claimed."
+  "verdict": "Logic checks 7/7 passed (node test.mjs -> ALL 7 CHECKS PASSED), including in-flight duplicate claim; deliberate CRM-write fault injection FAILS as documented in fault-injection-evidence.json. No overall pass is claimed."
 }

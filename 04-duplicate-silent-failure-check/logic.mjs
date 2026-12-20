@@ -57,9 +57,34 @@ export function costGuard(usedThisMonth, freeAllowance = 1000) {
 export class ProofEngine {
   constructor({ freeAllowance = 1000 } = {}) {
     this.seen = new Set();
+    this.claimed = new Set(); // in-flight IDs: claimed before any effect
     this.freeAllowance = freeAllowance;
     this.serviceMessagesThisMonth = 0;
     this.log = [];
+  }
+
+  // Async path proving in-flight duplicate handling: the ID is claimed
+  // atomically before the gate/effect, so a duplicate arriving while the
+  // first delivery is still processing is ignored, not raced.
+  async handleWebhookAsync(payload, now = Date.now(), gate = async () => {}) {
+    const actions = [];
+    for (const msg of extractMessages(payload)) {
+      if (!msg.id || this.seen.has(msg.id) || this.claimed.has(msg.id)) {
+        actions.push({ type: "duplicate_ignored", messageId: msg.id ?? null, inFlight: this.claimed.has(msg.id) });
+        continue;
+      }
+      this.claimed.add(msg.id);
+      try {
+        await gate(msg); // downstream step still processing; no effect yet
+        actions.push(...this.handleWebhook({ entry: [{ changes: [{ value: {
+          contacts: [{ profile: { name: msg.profileName } }],
+          messages: [{ id: msg.id, from: msg.from, timestamp: String(msg.timestamp / 1000), type: msg.type, text: { body: msg.text } }],
+        } }] }] }, now));
+      } finally {
+        this.claimed.delete(msg.id);
+      }
+    }
+    return actions;
   }
 
   handleWebhook(payload, now = Date.now()) {

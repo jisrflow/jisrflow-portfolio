@@ -42,4 +42,23 @@ assert.equal(costGuard(699).level, "ok");
 assert.equal(costGuard(700).level, "warn");
 assert.equal(costGuard(900).level, "critical");
 
-console.log("ALL 6 CHECKS PASSED");
+// 7) Duplicate arriving while the first delivery is still in-flight
+// (claimed, gate held, no effect yet) -> ignored; exactly one effect total.
+{
+  const e2 = new ProofEngine();
+  let release;
+  const gate = () => new Promise((r) => { release = r; });
+  const firstPromise = e2.handleWebhookAsync(payload("wamid.test.inflight", "أريد حجز موعد غداً"), now, gate);
+  const [dupInFlight] = await e2.handleWebhookAsync(payload("wamid.test.inflight", "أريد حجز موعد غداً"), now);
+  assert.equal(dupInFlight.type, "duplicate_ignored");
+  assert.equal(dupInFlight.inFlight, true);
+  assert.equal(e2.log.length, 0); // no effect before the gate releases
+  release();
+  const [first] = await firstPromise;
+  assert.equal(first.type, "reply");
+  const [dupAfter] = e2.handleWebhook(payload("wamid.test.inflight", "أريد حجز موعد غداً"), now);
+  assert.equal(dupAfter.type, "duplicate_ignored");
+  assert.equal(e2.log.length, 1); // exactly one reply/CRM effect across all three
+}
+
+console.log("ALL 7 CHECKS PASSED");
