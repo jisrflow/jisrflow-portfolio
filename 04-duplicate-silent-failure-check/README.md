@@ -2,7 +2,7 @@
 
 **What this is:** a runnable, anonymized sample of the exact check JisrFlow sells as
 *Duplicate & Silent-Failure Check — one workflow* (49 USDT), run on our own public
-simulation with test data only. No client data, no production access, no network calls.
+simulation with test data only. No Client data (the Client is the one named agency/decision-maker in intake), no production access, no network calls.
 
 **Flow tested:** inbound WhatsApp message (Meta webhook format) → Arabic intent
 classification → reply or human handoff → CRM record write.
@@ -29,7 +29,7 @@ node run-evidence.mjs    # -> full anonymized JSON evidence (evidence.json)
   failure, documented effect, and FAIL verdict against the acceptance criterion.
 - `run-evidence.mjs` + `evidence.json` — step-by-step inputs/outputs, numbers masked.
 - `test-output.txt` — captured test run, 2026-12-20.
-- `sample-report.md` — sample report with the three ranked risks, PASS/FAIL results,
+- `sample-report.md` — sample report with the three ranked risks, PASS/PARTIAL/FAIL results (PARTIAL is treated exactly as FAIL for repair plan, cap, credit, and guarantee until it becomes a full PASS),
   acceptance criteria, delivery terms, refund terms, and implementation credit.
 - `isolation-proof.md` — sandbox isolation checklist with verifiable evidence.
 - `evidence.svg` — visual summary of the run.
@@ -38,5 +38,5 @@ node run-evidence.mjs    # -> full anonymized JSON evidence (evidence.json)
 
 This proves the **logic** on test data. It is not a live connection to a production
 WhatsApp number, not a load/stress test, not a security audit, and not a guarantee that
-any specific client flow is defect-free. A paid check runs the same method on one of
+the Client flow is defect-free. A paid check runs the same method on one of
 your flows, on a sandbox copy with outputs disabled and a written sign-off before any run.
