@@ -73,6 +73,33 @@
       return out;
     }
   }
+  // Bulk paste: one order per line, fields separated by , ; | or tab:
+  // name, phone, product, qty, total, address [, owner]
+  function parseBulkLine(line) {
+    const parts = String(line).split(/[,;|\t]/).map(s => s.trim());
+    if (parts.length < 6) return null;
+    return { name: parts[0], phone: parts[1], product: parts[2], qty: Number(parts[3]), total: Number(parts[4]), address: parts[5], owner: parts[6] || "مسؤول الرد" };
+  }
+  Registry.prototype.importBulk = function (text, opts) {
+    opts = opts || {};
+    const t0 = Date.now();
+    const lines = String(text || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    const out = { lines: lines.length, added: 0, duplicates: 0, incomplete: 0, unparsed: 0, alerts: [] };
+    lines.forEach((line, i) => {
+      const o = parseBulkLine(line);
+      if (!o) { out.unparsed++; out.alerts.push("سطر غير مفهوم: " + line.slice(0, 60)); return; }
+      const r = this.add(o, { at: opts.at !== undefined ? opts.at + i : undefined });
+      if (r.ok) out.added++;
+      else if (r.type === "duplicate") { out.duplicates++; out.alerts.push(r.alert); }
+      else { out.incomplete++; out.alerts.push(r.alert); }
+    });
+    out.elapsedMs = Date.now() - t0;
+    // Manual baseline is a declared assumption, not a measured human time:
+    // 45s per order to type 7 fields and check duplicates by eye.
+    out.manualBaselineSec = lines.length * 45;
+    out.bulkSec = Math.max(out.elapsedMs / 1000, 0.001);
+    return out;
+  };
   function runTests() {
     const base = { name: "سارة (تجريبي)", phone: "0501234567", product: "عباية سوداء", qty: 1, total: 180, address: "حي النرجس", owner: "مسؤول الرد", payment: "عند الاستلام" };
     const t0 = 1700000000000; const results = [];
@@ -94,9 +121,24 @@
     let noApprove = r3.transition(x.order.id, "ملغي");
     let approve = r3.transition(x.order.id, "ملغي", { ownerApproved: true });
     check("10 إلغاء بعد التجهيز بموافقة المسؤول فقط", !noApprove.ok && approve.ok && r3.audit.length >= 4);
+    let r4 = new Registry(() => t0);
+    const bulk = [
+      "أم فهد (تجريبي), 0551112222, فستان أطفال, 2, 240, حي الياسمين",
+      "خالد (تجريبي), 0533334444, حذاء رياضي, 1, 320, حي الروضة",
+      "أم فهد (تجريبي), +966551112222, فستان أطفال, 2, 240, حي الياسمين",
+      "نورة (تجريبي), 0566667777, حقيبة يد, 1, 150,",
+      "سطر بلا فواصل كافية"
+    ].join("\n");
+    const imp = r4.importBulk(bulk, { at: t0 });
+    check("11 لصق جماعي: يُسجل الصحيح ويحظر المكرر ويرفض الناقص وغير المفهوم", imp.added === 2 && imp.duplicates === 1 && imp.incomplete === 1 && imp.unparsed === 1 && r4.orders.length === 2);
+    check("12 قياس زمن اللصق الجماعي مقابل أساس يدوي معلن 45ث/طلب", imp.elapsedMs >= 0 && imp.manualBaselineSec === 225 && imp.bulkSec < imp.manualBaselineSec);
+    let r5 = new Registry(() => t0);
+    const many = Array.from({ length: 20 }, (_, i) => "عميل تجريبي " + i + ", 05000000" + String(i).padStart(2, "0") + ", منتج تجريبي, 1, 100, حي تجريبي").join("\n");
+    const imp20 = r5.importBulk(many, { at: t0 });
+    check("13 استيراد 20 طلباً دفعة واحدة بلا فقد", imp20.added === 20 && r5.orders.length === 20);
     return results;
   }
-  const api = { Registry, normalizePhone, normalizeText, keyOf, missingFields, runTests, STATUSES };
+  const api = { Registry, normalizePhone, normalizeText, keyOf, missingFields, parseBulkLine, runTests, STATUSES };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.JisrOrders = api;
 })(typeof window !== "undefined" ? window : globalThis);

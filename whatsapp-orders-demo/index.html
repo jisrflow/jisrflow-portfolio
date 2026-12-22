@@ -15,7 +15,7 @@ h1{margin:14px 0 6px;font-size:clamp(24px,4vw,38px)}h1 span{color:var(--turq)}
 .card{background:var(--card);border:1px solid #1e3a5c;border-radius:16px;padding:18px}
 .card h2{margin-top:0;font-size:19px;color:var(--turq)}
 label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
-input,select{width:100%;padding:10px;border-radius:10px;border:1px solid #2a4a6e;background:#0b1e36;color:var(--text)}
+input,select,textarea{width:100%;padding:10px;border-radius:10px;border:1px solid #2a4a6e;background:#0b1e36;color:var(--text)}
 button{background:var(--turq);color:#04231f;border:0;border-radius:10px;padding:11px 16px;font-weight:800;cursor:pointer;margin:8px 4px 0 0}
 button.ghost{background:transparent;color:var(--turq);border:1px solid var(--turq)}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 6px;border-bottom:1px solid #1e3a5c;text-align:right;vertical-align:top}
@@ -68,6 +68,17 @@ footer{color:var(--muted);margin:26px 0 8px;font-size:13px;line-height:1.9}
       <button id="btn-tests">شغّل الاختبار</button>
       <div id="tests"></div>
     </section>
+    <section class="card">
+      <h2>لصق جماعي — طلبات كثيرة دفعة واحدة</h2>
+      <p class="sub">الصق طلباتك سطراً لكل طلب بدل إدخالها واحداً واحداً:
+      الاسم، الهاتف، المنتج، الكمية، الإجمالي، العنوان. التكرار والنقص يُكشفان تلقائياً.</p>
+      <textarea id="bulk" rows="6">سارة (تجريبي), 0501234567, عباية سوداء, 1, 180, حي النرجس
+أم فهد (تجريبي), 0551112222, فستان أطفال, 2, 240, حي الياسمين
+سارة (تجريبي), +966501234567, عبايه سوداء, 1, 180, حي النرجس
+نورة (تجريبي), 0566667777, حقيبة يد, 1, 150,</textarea>
+      <button id="btn-bulk">استورد الكل دفعة واحدة</button>
+      <div id="bulk-result" class="limits"></div>
+    </section>
   </div>
 
   <section class="card" style="margin-top:16px">
@@ -81,7 +92,7 @@ footer{color:var(--muted);margin:26px 0 8px;font-size:13px;line-height:1.9}
     <div class="limits">
       <b>يفعل:</b> سجل واحد برقم مرجعي وحالات (جديد ← مؤكد ← قيد التجهيز ← مكتمل)، كشف تكرار خلال 30 دقيقة مع تمييز الطلب الثاني المشروع، رفض الناقص بتنبيه، تنبيه طلب بلا رد أكثر من ساعة، قوالب تأكيد ورسائل سريعة ودليل موظف.<br>
       <b>لا يفعل:</b> لا يقرأ محادثات واتساب تلقائياً، لا بوت يرد وحده، لا يعيد تبويب الطلبات الذي أزالته Meta، لا ربط غير رسمي يعرّض رقمك للحظر. الأتمتة الرسمية مرحلة لاحقة بحسابك وتحقق Meta.<br>
-      <b>العرض التأسيسي:</b> تجهيز نسخة متجرك (رقم وفرع وموظف واحد) واختبارها على 10 حالات — <b>15 USDT مرة واحدة</b> بلا اشتراك، نصف بعد اعتماد النطاق ونصف بعد اجتياز الاختبار.
+      <b>العرض التأسيسي:</b> تجهيز نسخة متجرك (رقم وفرع وموظف واحد) واختبارها على 13 حالة — <b>15 USDT مرة واحدة</b> بلا اشتراك، نصف بعد اعتماد النطاق ونصف بعد اجتياز الاختبار.
     </div>
   </section>
 
@@ -149,6 +160,30 @@ $("btn-tests").onclick = () => {
   $("tests").innerHTML = results.map(r => "<div><span class='" + (r.pass ? "pass" : "fail") + "'>" + (r.pass ? "PASS" : "FAIL") + "</span> — " + r.name + "</div>").join("");
   $("st-tests").textContent = results.filter(r => r.pass).length + "/" + results.length;
 };
+$("btn-bulk").onclick = () => {
+  const r = reg.importBulk($("bulk").value);
+  r.alerts.forEach(a => showAlert(a));
+  $("bulk-result").innerHTML = "استُورد <b>" + r.added + "</b> من " + r.lines + " سطراً في <b>" + r.elapsedMs + " مللي ثانية</b>، وحُظر " + r.duplicates + " مكرر ورُفض " + r.incomplete + " ناقص. " +
+    "الإدخال اليدوي حقلًا حقلًا لنفس العدد بافتراض معلن 45 ثانية للطلب = <b>" + r.manualBaselineSec + " ثانية</b> (افتراض للمقارنة، لا قياس بشري).";
+  showAlert("لصق جماعي: سُجل " + r.added + " طلباً في " + r.elapsedMs + " مللي ثانية.", true);
+  render();
+};
+// Seed on open: the visitor sees orders and alerts immediately, never zero.
+(function seedOnOpen() {
+  const now = Date.now();
+  [
+    { name: "أم فهد (تجريبي)", phone: "0551112222", product: "فستان أطفال", qty: 2, total: 240, address: "حي الياسمين", owner: "مسؤول الرد", at: now - 90 * 60000 },
+    { name: "خالد (تجريبي)", phone: "0533334444", product: "حذاء رياضي", qty: 1, total: 320, address: "حي الروضة", owner: "مسؤول الرد", at: now - 20 * 60000, status: "مؤكد" },
+    { name: "نورة (تجريبي)", phone: "0566667777", product: "حقيبة يد", qty: 1, total: 150, address: "حي الشفا", owner: "مسؤول الرد", at: now - 10 * 60000 },
+    { name: "سارة (تجريبي)", phone: "0501234567", product: "عباية سوداء", qty: 1, total: 180, address: "حي النرجس", owner: "مسؤول الرد", at: now - 5 * 60000 }
+  ].forEach(o => { const at = o.at; delete o.at; reg.add(o, { at }); });
+  const dup = reg.add({ name: "سارة (تجريبي)", phone: "+966501234567", product: "عبايه سوداء", qty: 1, total: 180, address: "حي النرجس", owner: "مسؤول الرد" });
+  if (!dup.ok) showAlert(dup.alert + " (إعادة إرسال تجريبية)");
+  const miss = reg.add({ name: "ريم (تجريبي)", phone: "0509998888", product: "عطر", qty: 1, total: 90, address: "", owner: "مسؤول الرد" });
+  if (!miss.ok) showAlert(miss.alert + " (طلب تجريبي)");
+  reg.alerts().forEach(a => showAlert(a));
+  $("btn-tests").click();
+})();
 render();
 </script>
 </body>
