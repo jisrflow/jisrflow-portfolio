@@ -64,7 +64,7 @@ footer{color:var(--muted);margin:26px 0 8px;font-size:13px;line-height:1.9}
     <section class="card">
       <h2>التنبيهات</h2>
       <div id="alerts"><div class="ok">لا تنبيهات الآن. جرّب إعادة إرسال نفس الطلب أو طلباً ناقصاً.</div></div>
-      <h2 style="margin-top:22px">اختبار 10 حالات</h2>
+      <h2 style="margin-top:22px" id="test-title">اختبار الحالات</h2>
       <button id="btn-tests">شغّل الاختبار</button>
       <div id="tests"></div>
     </section>
@@ -88,11 +88,21 @@ footer{color:var(--muted);margin:26px 0 8px;font-size:13px;line-height:1.9}
   </section>
 
   <section class="card" style="margin-top:16px">
+    <h2>الحفظ والتصدير والاستعادة</h2>
+    <p class="sub">يُحفظ السجل محلياً في متصفحك ويبقى بعد إعادة فتح الصفحة. صدّره CSV أو انسخ ملخصاً، واستعد من ملف CSV صدّرته سابقاً.</p>
+    <button id="btn-csv">تصدير CSV</button>
+    <button class="ghost" id="btn-summary">نسخ ملخص</button>
+    <label>استعادة من CSV</label><input id="file-csv" type="file" accept=".csv,text/csv">
+    <button class="ghost" id="btn-reset">إعادة تعيين النموذج</button>
+    <div id="save-result" class="limits"></div>
+  </section>
+
+  <section class="card" style="margin-top:16px">
     <h2>ما الذي يفعله هذا الحل — وحدوده بصراحة</h2>
     <div class="limits">
       <b>يفعل:</b> سجل واحد برقم مرجعي وحالات (جديد ← مؤكد ← قيد التجهيز ← مكتمل)، كشف تكرار خلال 30 دقيقة مع تمييز الطلب الثاني المشروع، رفض الناقص بتنبيه، تنبيه طلب بلا رد أكثر من ساعة، قوالب تأكيد ورسائل سريعة ودليل موظف.<br>
       <b>لا يفعل:</b> لا يقرأ محادثات واتساب تلقائياً، لا بوت يرد وحده، لا يعيد تبويب الطلبات الذي أزالته Meta، لا ربط غير رسمي يعرّض رقمك للحظر. الأتمتة الرسمية مرحلة لاحقة بحسابك وتحقق Meta.<br>
-      <b>العرض التأسيسي:</b> تجهيز نسخة متجرك (رقم وفرع وموظف واحد) واختبارها على 13 حالة — <b>15 USDT مرة واحدة</b> بلا اشتراك، نصف بعد اعتماد النطاق ونصف بعد اجتياز الاختبار.
+      <b>العرض التأسيسي:</b> تجهيز نسخة متجرك (رقم وفرع وموظف واحد) واختبارها على 17 حالة — <b>15 USDT مرة واحدة</b> بلا اشتراك، نصف بعد اعتماد النطاق ونصف بعد اجتياز الاختبار.
     </div>
   </section>
 
@@ -100,14 +110,23 @@ footer{color:var(--muted);margin:26px 0 8px;font-size:13px;line-height:1.9}
 </div>
 <script src="logic.js"></script>
 <script>
-const reg = new JisrOrders.Registry();
+const LS_KEY = "jisrflow-orders-demo-v2";
+let reg;
+try { const saved = localStorage.getItem(LS_KEY); reg = saved ? JisrOrders.Registry.deserialize(saved) : new JisrOrders.Registry(); }
+catch (e) { reg = new JisrOrders.Registry(); }
+const hadSaved = reg.orders.length > 0;
+function saveLocal() { try { localStorage.setItem(LS_KEY, reg.serialize()); } catch (e) {} }
 const $ = id => document.getElementById(id);
 const NEXT = {"جديد":"مؤكد","بانتظار التأكيد":"مؤكد","مؤكد":"قيد التجهيز","قيد التجهيز":"مكتمل"};
-function showAlert(msg, ok) {
-  const d = document.createElement("div"); if (ok) d.className = "ok"; d.textContent = msg;
-  const box = $("alerts"); if (box.firstChild && box.firstChild.className === "ok" && box.children.length === 1) box.innerHTML = "";
-  box.prepend(d); renderStats();
+function renderAlerts(okMsg) {
+  const box = $("alerts"); const alerts = reg.visibleAlerts();
+  box.innerHTML = "";
+  if (okMsg) { const d = document.createElement("div"); d.className = "ok"; d.textContent = okMsg; box.appendChild(d); }
+  alerts.slice().reverse().forEach(a => { const d = document.createElement("div"); d.textContent = a; box.appendChild(d); });
+  if (!alerts.length && !okMsg) box.innerHTML = '<div class="ok">لا تنبيهات الآن.</div>';
+  renderStats();
 }
+function showAlert(msg, ok) { renderAlerts(ok ? msg : null); }
 function render() {
   const tb = $("rows");
   if (!reg.orders.length) { tb.innerHTML = '<tr><td colspan="7">لا طلبات بعد — سجّل أول طلب أو اضغط «بيانات تجريبية».</td></tr>'; }
@@ -125,7 +144,7 @@ function render() {
 function renderStats() {
   $("st-total").textContent = reg.orders.length;
   $("st-open").textContent = reg.orders.filter(o => !["مكتمل","ملغي"].includes(o.status)).length;
-  $("st-alerts").textContent = $("alerts").querySelectorAll("div:not(.ok)").length + reg.alerts().length;
+  $("st-alerts").textContent = reg.visibleAlerts().length;
 }
 function formOrder() {
   return { name: $("f-name").value, phone: $("f-phone").value, product: $("f-product").value,
@@ -151,7 +170,6 @@ $("btn-seed").onclick = () => {
     { name: "نورة (تجريبي)", phone: "0566667777", product: "حقيبة يد", qty: 1, total: 150, address: "حي الشفا", owner: "مسؤول الرد" }
   ];
   seed.forEach((o, i) => reg.add(o, { at: Date.now() - (i === 0 ? 90 : 10) * 60000 }));
-  reg.alerts().forEach(a => showAlert(a));
   showAlert("أُضيفت 3 طلبات تجريبية، أولها بلا رد منذ 90 دقيقة.", true);
   render();
 };
@@ -159,17 +177,36 @@ $("btn-tests").onclick = () => {
   const results = JisrOrders.runTests();
   $("tests").innerHTML = results.map(r => "<div><span class='" + (r.pass ? "pass" : "fail") + "'>" + (r.pass ? "PASS" : "FAIL") + "</span> — " + r.name + "</div>").join("");
   $("st-tests").textContent = results.filter(r => r.pass).length + "/" + results.length;
+  $("test-title").textContent = "اختبار " + results.length + " حالة";
 };
 $("btn-bulk").onclick = () => {
   const r = reg.importBulk($("bulk").value);
-  r.alerts.forEach(a => showAlert(a));
   $("bulk-result").innerHTML = "استُورد <b>" + r.added + "</b> من " + r.lines + " سطراً في <b>" + r.elapsedMs + " مللي ثانية</b>، وحُظر " + r.duplicates + " مكرر ورُفض " + r.incomplete + " ناقص. " +
     "الإدخال اليدوي حقلًا حقلًا لنفس العدد بافتراض معلن 45 ثانية للطلب = <b>" + r.manualBaselineSec + " ثانية</b> (افتراض للمقارنة، لا قياس بشري).";
   showAlert("لصق جماعي: سُجل " + r.added + " طلباً في " + r.elapsedMs + " مللي ثانية.", true);
   render();
 };
+$("btn-csv").onclick = () => {
+  const blob = new Blob(["\uFEFF" + reg.toCSV()], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "jisrflow-orders.csv"; a.click();
+  URL.revokeObjectURL(a.href); $("save-result").textContent = "صُدّر " + reg.orders.length + " طلباً إلى CSV.";
+};
+$("btn-summary").onclick = async () => {
+  const text = reg.summaryText();
+  try { await navigator.clipboard.writeText(text); $("save-result").textContent = "نُسخ الملخص."; }
+  catch (e) { const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); $("save-result").textContent = "نُسخ الملخص."; }
+};
+$("file-csv").onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(text => {
+    try { reg = JisrOrders.Registry.fromCSV(text); saveLocal(); render(); renderAlerts("استُعيد " + reg.orders.length + " طلباً من CSV."); }
+    catch (err) { $("save-result").textContent = "تعذرت الاستعادة: " + err.message; }
+  });
+};
+$("btn-reset").onclick = () => { try { localStorage.removeItem(LS_KEY); } catch (e) {} location.reload(); };
 // Seed on open: the visitor sees orders and alerts immediately, never zero.
 (function seedOnOpen() {
+  if (hadSaved) { renderAlerts("استُعيد سجلك المحفوظ محلياً بعد إعادة الفتح."); $("btn-tests").click(); return; }
   const now = Date.now();
   [
     { name: "أم فهد (تجريبي)", phone: "0551112222", product: "فستان أطفال", qty: 2, total: 240, address: "حي الياسمين", owner: "مسؤول الرد", at: now - 90 * 60000 },
@@ -177,11 +214,9 @@ $("btn-bulk").onclick = () => {
     { name: "نورة (تجريبي)", phone: "0566667777", product: "حقيبة يد", qty: 1, total: 150, address: "حي الشفا", owner: "مسؤول الرد", at: now - 10 * 60000 },
     { name: "سارة (تجريبي)", phone: "0501234567", product: "عباية سوداء", qty: 1, total: 180, address: "حي النرجس", owner: "مسؤول الرد", at: now - 5 * 60000 }
   ].forEach(o => { const at = o.at; delete o.at; reg.add(o, { at }); });
-  const dup = reg.add({ name: "سارة (تجريبي)", phone: "+966501234567", product: "عبايه سوداء", qty: 1, total: 180, address: "حي النرجس", owner: "مسؤول الرد" });
-  if (!dup.ok) showAlert(dup.alert + " (إعادة إرسال تجريبية)");
-  const miss = reg.add({ name: "ريم (تجريبي)", phone: "0509998888", product: "عطر", qty: 1, total: 90, address: "", owner: "مسؤول الرد" });
-  if (!miss.ok) showAlert(miss.alert + " (طلب تجريبي)");
-  reg.alerts().forEach(a => showAlert(a));
+  reg.add({ name: "سارة (تجريبي)", phone: "+966501234567", product: "عبايه سوداء", qty: 1, total: 180, address: "حي النرجس", owner: "مسؤول الرد" });
+  reg.add({ name: "ريم (تجريبي)", phone: "0509998888", product: "عطر", qty: 1, total: 90, address: "", owner: "مسؤول الرد" });
+  renderAlerts();
   $("btn-tests").click();
 })();
 render();

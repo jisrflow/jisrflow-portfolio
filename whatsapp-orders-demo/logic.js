@@ -32,16 +32,16 @@
     return req.filter(([k]) => o[k] === undefined || o[k] === null || String(o[k]).trim() === "" || (["qty","total"].includes(k) && !(Number(o[k]) > 0))).map(([,label]) => label);
   }
   class Registry {
-    constructor(now) { this.orders = []; this.seq = 1001; this.now = now || (() => Date.now()); this.audit = []; }
+    constructor(now) { this.orders = []; this.seq = 1001; this.now = now || (() => Date.now()); this.audit = []; this.rejectedAlerts = []; }
     add(input, opts) {
       opts = opts || {};
       const missing = missingFields(input);
-      if (missing.length) return { ok: false, type: "incomplete", missing, alert: "طلب ناقص: ينقص " + missing.join("، ") };
+      if (missing.length) { const alert = "طلب ناقص: ينقص " + missing.join("، "); this.rejectedAlerts.push(alert); return { ok: false, type: "incomplete", missing, alert }; }
       const key = keyOf(input);
       const t = opts.at !== undefined ? opts.at : this.now();
       const dup = this.orders.find(o => o.key === key && o.status !== "ملغي" && Math.abs(t - o.createdAt) <= 30 * 60 * 1000);
       if (dup && !opts.confirmSeparate) {
-        return { ok: false, type: "duplicate", duplicateOf: dup.id, alert: "تكرار محتمل للطلب " + dup.id + " — لم يُسجل مرة ثانية" };
+        const alert = "تكرار محتمل للطلب " + dup.id + " — لم يُسجل مرة ثانية"; this.rejectedAlerts.push(alert); return { ok: false, type: "duplicate", duplicateOf: dup.id, alert };
       }
       const order = Object.assign({}, input, {
         id: "JF-" + (this.seq++), key, createdAt: t,
@@ -72,7 +72,62 @@
       }
       return out;
     }
+    visibleAlerts(nowMs) { return this.rejectedAlerts.concat(this.alerts(nowMs)); }
+    serialize() { return JSON.stringify({ orders: this.orders, seq: this.seq, audit: this.audit, rejectedAlerts: this.rejectedAlerts }); }
+    static deserialize(json, now) {
+      const d = typeof json === "string" ? JSON.parse(json) : json;
+      const r = new Registry(now);
+      r.orders = Array.isArray(d.orders) ? d.orders : [];
+      r.seq = d.seq || (1001 + r.orders.length);
+      r.audit = d.audit || []; r.rejectedAlerts = d.rejectedAlerts || [];
+      return r;
+    }
+    toCSV() {
+      const cols = ["id","name","phone","product","qty","total","address","owner","status","createdAt","flags"];
+      const esc = v => '"' + String(v === undefined || v === null ? "" : v).replace(/"/g, '""') + '"';
+      return [cols.join(",")].concat(this.orders.map(o => cols.map(c => esc(c === "flags" ? (o.flags || []).join(";") : o[c])).join(","))).join("\n");
+    }
+    summaryText(nowMs) {
+      const open = this.orders.filter(o => !["مكتمل","ملغي"].includes(o.status));
+      const lines = ["ملخص سجل طلبات JisrFlow (نموذج تجريبي)", "طلبات مسجلة: " + this.orders.length + " | قيد المتابعة: " + open.length + " | تنبيهات: " + this.visibleAlerts(nowMs).length];
+      for (const o of this.orders) lines.push(o.id + " — " + o.name + " — " + o.product + " ×" + o.qty + " — الإجمالي " + o.total + " — " + o.status + " — المسؤول: " + o.owner);
+      const al = this.visibleAlerts(nowMs);
+      if (al.length) { lines.push("التنبيهات:"); al.forEach(a => lines.push("- " + a)); }
+      return lines.join("\n");
+    }
   }
+  function parseCSV(text) {
+    const rows = []; let row = [], cell = "", quoted = false;
+    const src = String(text || "").replace(/^\uFEFF/, "");
+    for (let i = 0; i < src.length; i++) {
+      const ch = src[i];
+      if (quoted) { if (ch === '"') { if (src[i+1] === '"') { cell += '"'; i++; } else quoted = false; } else cell += ch; }
+      else if (ch === '"') quoted = true;
+      else if (ch === ",") { row.push(cell); cell = ""; }
+      else if (ch === "\n" || ch === "\r") { if (ch === "\r" && src[i+1] === "\n") i++; row.push(cell); cell = ""; if (row.length > 1 || row[0] !== "") rows.push(row); row = []; }
+      else cell += ch;
+    }
+    if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+    return rows;
+  }
+  Registry.fromCSV = function (text, now) {
+    const rows = parseCSV(text);
+    if (!rows.length) throw new Error("CSV فارغ");
+    const head = rows[0].map(h => h.trim());
+    const r = new Registry(now); let maxSeq = 1000;
+    for (const cells of rows.slice(1)) {
+      const o = {}; head.forEach((h, i) => o[h] = cells[i]);
+      if (!o.id && !o.name) continue;
+      o.qty = Number(o.qty); o.total = Number(o.total); o.createdAt = Number(o.createdAt) || r.now();
+      o.flags = o.flags ? String(o.flags).split(";").filter(Boolean) : [];
+      o.key = keyOf(o); o.version = 1; o.status = STATUSES.includes(o.status) ? o.status : "جديد";
+      r.orders.push(o);
+      const n = parseInt(String(o.id).replace(/\D/g, ""), 10); if (n > maxSeq) maxSeq = n;
+    }
+    r.seq = maxSeq + 1;
+    r.audit.push("استُعيد " + r.orders.length + " طلباً من CSV");
+    return r;
+  };
   // Bulk paste: one order per line, fields separated by , ; | or tab:
   // name, phone, product, qty, total, address [, owner]
   function parseBulkLine(line) {
@@ -87,7 +142,7 @@
     const out = { lines: lines.length, added: 0, duplicates: 0, incomplete: 0, unparsed: 0, alerts: [] };
     lines.forEach((line, i) => {
       const o = parseBulkLine(line);
-      if (!o) { out.unparsed++; out.alerts.push("سطر غير مفهوم: " + line.slice(0, 60)); return; }
+      if (!o) { out.unparsed++; const a = "سطر غير مفهوم: " + line.slice(0, 60); out.alerts.push(a); this.rejectedAlerts.push(a); return; }
       const r = this.add(o, { at: opts.at !== undefined ? opts.at + i : undefined });
       if (r.ok) out.added++;
       else if (r.type === "duplicate") { out.duplicates++; out.alerts.push(r.alert); }
@@ -136,9 +191,19 @@
     const many = Array.from({ length: 20 }, (_, i) => "عميل تجريبي " + i + ", 05000000" + String(i).padStart(2, "0") + ", منتج تجريبي, 1, 100, حي تجريبي").join("\n");
     const imp20 = r5.importBulk(many, { at: t0 });
     check("13 استيراد 20 طلباً دفعة واحدة بلا فقد", imp20.added === 20 && r5.orders.length === 20);
+    let r6 = new Registry(() => t0);
+    r6.add(base, { at: t0 }); r6.add(base, { at: t0 + 60000 });
+    r6.add(Object.assign({}, base, { phone: "0509998888", address: "" }), { at: t0 });
+    const restored6 = Registry.deserialize(r6.serialize(), () => t0);
+    check("14 حفظ واستعادة محلية: الطلبات والتنبيهات والتسلسل تبقى بعد إعادة الفتح", restored6.orders.length === 1 && restored6.visibleAlerts(t0).length === 2 && restored6.seq === r6.seq);
+    const csv = r4.toCSV(); const restoredCsv = Registry.fromCSV(csv, () => t0);
+    check("15 تصدير CSV واستعادة منه بلا فقد", restoredCsv.orders.length === 2 && restoredCsv.orders[0].name === r4.orders[0].name && restoredCsv.seq > 1002);
+    const summary = r4.summaryText(t0);
+    check("16 ملخص قابل للنسخ بأرقام متطابقة", summary.includes("طلبات مسجلة: 2") && summary.includes("JF-1001"));
+    check("17 عدّاد التنبيهات = التنبيهات الظاهرة بلا ازدواج", r6.visibleAlerts(t0).length === r6.rejectedAlerts.length + r6.alerts(t0).length && r6.visibleAlerts(t0).length === 2);
     return results;
   }
-  const api = { Registry, normalizePhone, normalizeText, keyOf, missingFields, parseBulkLine, runTests, STATUSES };
+  const api = { Registry, normalizePhone, normalizeText, keyOf, missingFields, parseBulkLine, parseCSV, runTests, STATUSES };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.JisrOrders = api;
 })(typeof window !== "undefined" ? window : globalThis);
