@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JisrFlow — نموذج تنظيم طلبات واتساب</title>
+<style>
+:root{--navy:#0A1A33;--turq:#14D8C4;--bg:#071224;--card:#10233f;--text:#eef6f6;--muted:#9fb8c8;--warn:#ffb84d;--bad:#ff7a7a;--ok:#3ee6a8}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:linear-gradient(160deg,var(--bg),var(--navy));color:var(--text);padding:20px}
+.wrap{max-width:1100px;margin:auto}
+.badge{display:inline-block;background:var(--warn);color:#231600;font-weight:700;border-radius:999px;padding:6px 14px}
+h1{margin:14px 0 6px;font-size:clamp(24px,4vw,38px)}h1 span{color:var(--turq)}
+.sub{color:var(--muted);line-height:1.8;max-width:820px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:18px}
+.card{background:var(--card);border:1px solid #1e3a5c;border-radius:16px;padding:18px}
+.card h2{margin-top:0;font-size:19px;color:var(--turq)}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input,select{width:100%;padding:10px;border-radius:10px;border:1px solid #2a4a6e;background:#0b1e36;color:var(--text)}
+button{background:var(--turq);color:#04231f;border:0;border-radius:10px;padding:11px 16px;font-weight:800;cursor:pointer;margin:8px 4px 0 0}
+button.ghost{background:transparent;color:var(--turq);border:1px solid var(--turq)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 6px;border-bottom:1px solid #1e3a5c;text-align:right;vertical-align:top}
+th{color:var(--muted);font-weight:600}.pill{border-radius:999px;padding:2px 10px;background:#17365a;font-size:12px;white-space:nowrap}
+#alerts div{border-radius:10px;padding:10px 12px;margin:8px 0;background:#2a2113;border:1px solid var(--warn);color:#ffd9a0}
+#alerts div.ok{background:#0d2b21;border-color:var(--ok);color:#b8f4dc}
+#tests div{padding:5px 0;border-bottom:1px dashed #1e3a5c;font-size:14px}
+.pass{color:var(--ok);font-weight:800}.fail{color:var(--bad);font-weight:800}
+.stats{display:flex;gap:12px;flex-wrap:wrap}.stat{background:#0b1e36;border-radius:12px;padding:12px 18px;text-align:center}
+.stat b{display:block;font-size:24px;color:var(--turq)}.stat span{font-size:12px;color:var(--muted)}
+.limits{line-height:2;color:var(--muted)}.limits b{color:var(--text)}
+footer{color:var(--muted);margin:26px 0 8px;font-size:13px;line-height:1.9}
+@media(max-width:640px){table{font-size:12px}th:nth-child(4),td:nth-child(4){display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="badge">نموذج تجريبي — بيانات افتراضية، ليس عميلاً حقيقياً</span>
+  <h1>وين ضاع الطلب؟ <span>سجل طلبات واتساب منظم</span></h1>
+  <p class="sub">هذا نموذج عامل من JisrFlow يريك الفكرة قبل أي دفع: كل طلب يدخل السجل برقم مرجعي وحالة ومسؤول،
+  والتكرار والنقص والتأخر تظهر تنبيهات بدل أن تضيع بين المحادثات. الإدخال يدوي أو بنموذج منظم — لا ندّعي قراءة محادثات واتساب ولا الرد التلقائي.</p>
+
+  <div class="stats">
+    <div class="stat"><b id="st-total">0</b><span>طلب مسجل</span></div>
+    <div class="stat"><b id="st-open">0</b><span>قيد المتابعة</span></div>
+    <div class="stat"><b id="st-alerts">0</b><span>تنبيه</span></div>
+    <div class="stat"><b id="st-tests">–</b><span>اختبار ناجح</span></div>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <h2>تسجيل طلب جديد</h2>
+      <label>اسم العميل</label><input id="f-name" value="سارة (تجريبي)">
+      <label>الهاتف</label><input id="f-phone" value="0501234567">
+      <label>المنتج</label><input id="f-product" value="عباية سوداء">
+      <label>الكمية</label><input id="f-qty" type="number" value="1" min="1">
+      <label>الإجمالي</label><input id="f-total" type="number" value="180" min="0">
+      <label>العنوان</label><input id="f-address" value="حي النرجس">
+      <label>المسؤول</label><input id="f-owner" value="مسؤول الرد">
+      <button id="btn-add">سجّل الطلب</button>
+      <button class="ghost" id="btn-dup">جرّب إعادة إرسال نفس الطلب</button>
+      <button class="ghost" id="btn-missing">جرّب طلباً ناقص العنوان</button>
+      <button class="ghost" id="btn-seed">بيانات تجريبية</button>
+    </section>
+
+    <section class="card">
+      <h2>التنبيهات</h2>
+      <div id="alerts"><div class="ok">لا تنبيهات الآن. جرّب إعادة إرسال نفس الطلب أو طلباً ناقصاً.</div></div>
+      <h2 style="margin-top:22px">اختبار 10 حالات</h2>
+      <button id="btn-tests">شغّل الاختبار</button>
+      <div id="tests"></div>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:16px">
+    <h2>سجل الطلبات</h2>
+    <table><thead><tr><th>الرقم</th><th>العميل</th><th>المنتج</th><th>الإجمالي</th><th>الحالة</th><th>المسؤول</th><th>إجراء</th></tr></thead>
+    <tbody id="rows"><tr><td colspan="7">لا طلبات بعد — سجّل أول طلب أو اضغط «بيانات تجريبية».</td></tr></tbody></table>
+  </section>
+
+  <section class="card" style="margin-top:16px">
+    <h2>ما الذي يفعله هذا الحل — وحدوده بصراحة</h2>
+    <div class="limits">
+      <b>يفعل:</b> سجل واحد برقم مرجعي وحالات (جديد ← مؤكد ← قيد التجهيز ← مكتمل)، كشف تكرار خلال 30 دقيقة مع تمييز الطلب الثاني المشروع، رفض الناقص بتنبيه، تنبيه طلب بلا رد أكثر من ساعة، قوالب تأكيد ورسائل سريعة ودليل موظف.<br>
+      <b>لا يفعل:</b> لا يقرأ محادثات واتساب تلقائياً، لا بوت يرد وحده، لا يعيد تبويب الطلبات الذي أزالته Meta، لا ربط غير رسمي يعرّض رقمك للحظر. الأتمتة الرسمية مرحلة لاحقة بحسابك وتحقق Meta.<br>
+      <b>العرض التأسيسي:</b> تجهيز نسخة متجرك (رقم وفرع وموظف واحد) واختبارها على 10 حالات — <b>15 USDT مرة واحدة</b> بلا اشتراك، نصف بعد اعتماد النطاق ونصف بعد اجتياز الاختبار.
+    </div>
+  </section>
+
+  <footer>دعم JisrFlow — نموذج تجريبي ببيانات افتراضية لأغراض العرض فقط، لا يمثل عميلاً أو نتيجة سابقة. لا تُجمع أي بيانات في هذه الصفحة؛ كل شيء يعمل داخل متصفحك.</footer>
+</div>
+<script src="logic.js"></script>
+<script>
+const reg = new JisrOrders.Registry();
+const $ = id => document.getElementById(id);
+const NEXT = {"جديد":"مؤكد","بانتظار التأكيد":"مؤكد","مؤكد":"قيد التجهيز","قيد التجهيز":"مكتمل"};
+function showAlert(msg, ok) {
+  const d = document.createElement("div"); if (ok) d.className = "ok"; d.textContent = msg;
+  const box = $("alerts"); if (box.firstChild && box.firstChild.className === "ok" && box.children.length === 1) box.innerHTML = "";
+  box.prepend(d); renderStats();
+}
+function render() {
+  const tb = $("rows");
+  if (!reg.orders.length) { tb.innerHTML = '<tr><td colspan="7">لا طلبات بعد — سجّل أول طلب أو اضغط «بيانات تجريبية».</td></tr>'; }
+  else tb.innerHTML = reg.orders.map(o =>
+    "<tr><td>" + o.id + (o.flags.includes("SIMILAR_OK") ? ' <span class="pill">ثانٍ منفصل</span>' : "") + "</td><td>" + o.name + "<br><small>" + o.phone + "</small></td><td>" +
+    o.product + " ×" + o.qty + "</td><td>" + o.total + "</td><td><span class='pill'>" + o.status + "</span></td><td>" + o.owner + "</td><td>" +
+    (NEXT[o.status] ? "<button class='ghost' data-adv='" + o.id + "'>" + NEXT[o.status] + "</button>" : "—") + "</td></tr>").join("");
+  tb.querySelectorAll("[data-adv]").forEach(b => b.onclick = () => {
+    const o = reg.orders.find(x => x.id === b.dataset.adv);
+    const r = reg.transition(o.id, NEXT[o.status]);
+    if (!r.ok) showAlert(r.alert); render();
+  });
+  renderStats();
+}
+function renderStats() {
+  $("st-total").textContent = reg.orders.length;
+  $("st-open").textContent = reg.orders.filter(o => !["مكتمل","ملغي"].includes(o.status)).length;
+  $("st-alerts").textContent = $("alerts").querySelectorAll("div:not(.ok)").length + reg.alerts().length;
+}
+function formOrder() {
+  return { name: $("f-name").value, phone: $("f-phone").value, product: $("f-product").value,
+    qty: Number($("f-qty").value), total: Number($("f-total").value), address: $("f-address").value, owner: $("f-owner").value };
+}
+function addOrder(o, opts) {
+  const r = reg.add(o, opts);
+  if (r.ok) showAlert("سُجل الطلب " + r.order.id + " بحالة «" + r.order.status + "»" + (r.alert ? " — " + r.alert : ""), true);
+  else showAlert(r.alert);
+  render(); return r;
+}
+$("btn-add").onclick = () => addOrder(formOrder());
+$("btn-dup").onclick = () => {
+  if (!reg.orders.length) { addOrder(formOrder()); showAlert("سجلنا الطلب أولاً — اضغط الزر مرة ثانية لترى حظر التكرار.", true); return; }
+  const o = reg.orders[reg.orders.length - 1];
+  addOrder({ name: o.name, phone: o.phone, product: o.product, qty: o.qty, total: o.total, address: o.address, owner: o.owner });
+};
+$("btn-missing").onclick = () => { const o = formOrder(); o.address = ""; o.phone = "0509998888"; addOrder(o); };
+$("btn-seed").onclick = () => {
+  const seed = [
+    { name: "أم فهد (تجريبي)", phone: "0551112222", product: "فستان أطفال", qty: 2, total: 240, address: "حي الياسمين", owner: "مسؤول الرد" },
+    { name: "خالد (تجريبي)", phone: "0533334444", product: "حذاء رياضي", qty: 1, total: 320, address: "حي الروضة", owner: "مسؤول الرد" },
+    { name: "نورة (تجريبي)", phone: "0566667777", product: "حقيبة يد", qty: 1, total: 150, address: "حي الشفا", owner: "مسؤول الرد" }
+  ];
+  seed.forEach((o, i) => reg.add(o, { at: Date.now() - (i === 0 ? 90 : 10) * 60000 }));
+  reg.alerts().forEach(a => showAlert(a));
+  showAlert("أُضيفت 3 طلبات تجريبية، أولها بلا رد منذ 90 دقيقة.", true);
+  render();
+};
+$("btn-tests").onclick = () => {
+  const results = JisrOrders.runTests();
+  $("tests").innerHTML = results.map(r => "<div><span class='" + (r.pass ? "pass" : "fail") + "'>" + (r.pass ? "PASS" : "FAIL") + "</span> — " + r.name + "</div>").join("");
+  $("st-tests").textContent = results.filter(r => r.pass).length + "/" + results.length;
+};
+render();
+</script>
+</body>
+</html>
